@@ -25,10 +25,7 @@ USER_AGENTS = [
 ]
 
 
-# ============ HTTP ============
-
 def http_get(url: str, headers: dict = None, timeout: int = 10) -> dict:
-    """GET isteği atar; durum, başlık ve gövde döndürür."""
     hdrs = {"User-Agent": rastgele_ua()}
     if headers:
         hdrs.update(headers)
@@ -46,10 +43,7 @@ def http_get(url: str, headers: dict = None, timeout: int = 10) -> dict:
         return {"hata": str(e)}
 
 
-# ============ PORT / DNS ============
-
 def port_kontrol(host: str, port: int, timeout: float = 1.0) -> bool:
-    """Port açık mı kontrol eder."""
     try:
         with socket.create_connection((host, port), timeout=timeout):
             return True
@@ -58,30 +52,24 @@ def port_kontrol(host: str, port: int, timeout: float = 1.0) -> bool:
 
 
 def port_tara(host: str, portlar: list = None) -> list:
-    """Verilen portları tarar, açık olanları döndürür."""
     portlar = portlar or [21, 22, 23, 25, 53, 80, 110, 143, 443, 445, 3306, 3389, 8080]
     return [p for p in portlar if port_kontrol(host, p)]
 
 
 def dns_coz(domain: str) -> dict:
-    """Domainin A kaydını çözer."""
     try:
         return {"domain": domain, "ip": socket.gethostbyname(domain)}
     except Exception as e:
         return {"hata": str(e)}
 
 
-# ============ HASH ============
-
 def hash_al(metin: str, tur: str = "md5") -> str:
-    """md5, sha1, sha256, sha512 hash döndürür."""
     h = hashlib.new(tur)
     h.update(metin.encode())
     return h.hexdigest()
 
 
 def dosya_hash(yol: str, tur: str = "sha256") -> str:
-    """Dosyanın hash'ini hesaplar."""
     h = hashlib.new(tur)
     with open(yol, "rb") as f:
         for parca in iter(lambda: f.read(8192), b""):
@@ -89,10 +77,7 @@ def dosya_hash(yol: str, tur: str = "sha256") -> str:
     return h.hexdigest()
 
 
-# ============ ÇIKTI ============
-
 def banner(yazi: str, renk: str = "cyan") -> None:
-    """Çerçeveli banner yazdırır."""
     from .core import renkli_yaz
     cizgi = "═" * (len(yazi) + 4)
     renkli_yaz(f"╔{cizgi}╗", renk)
@@ -101,7 +86,6 @@ def banner(yazi: str, renk: str = "cyan") -> None:
 
 
 def tablo_yaz(basliklar: list, satirlar: list, renk: str = "cyan") -> None:
-    """Basit tablo yazdırır."""
     from .core import renkli_yaz
     if not satirlar:
         print("(boş)")
@@ -120,7 +104,6 @@ def tablo_yaz(basliklar: list, satirlar: list, renk: str = "cyan") -> None:
 
 
 def sonuc_kaydet(veri, yol: str, format: str = "json") -> str:
-    """Sonuçları json/csv/txt olarak kaydeder."""
     if format == "json":
         with open(yol, "w", encoding="utf-8") as f:
             json.dump(veri, f, ensure_ascii=False, indent=2)
@@ -136,15 +119,11 @@ def sonuc_kaydet(veri, yol: str, format: str = "json") -> str:
     return yol
 
 
-# ============ YARDIMCI ============
-
 def rastgele_ua() -> str:
-    """Rastgele User-Agent döndürür."""
     return random.choice(USER_AGENTS)
 
 
 def arg_parser(aciklama: str) -> argparse.ArgumentParser:
-    """Hazır argparse döndürür."""
     p = argparse.ArgumentParser(description=f"{VIP} - {aciklama}")
     p.add_argument("-v", "--verbose", action="store_true", help="Detaylı çıktı")
     return p
