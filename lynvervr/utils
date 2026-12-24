@@ -13,8 +13,6 @@ import urllib.parse
 VIP = "Lynvervr"
 
 
-# ============ SQLITE ============
-
 def db_olustur(yol: str, tablo: str, kolonlar: str) -> bool:
     conn = sqlite3.connect(yol)
     conn.execute(f"CREATE TABLE IF NOT EXISTS {tablo} ({kolonlar})")
@@ -38,8 +36,6 @@ def db_calistir(yol: str, sorgu: str, parametreler: tuple = ()) -> bool:
     conn.close()
     return True
 
-
-# ============ METİN ============
 
 def kelime_say(metin: str) -> dict:
     kelimeler = metin.split()
@@ -67,8 +63,6 @@ def temizle(metin: str) -> str:
     return " ".join(metin.split())
 
 
-# ============ URL ============
-
 def url_parcala(url: str) -> dict:
     p = urllib.parse.urlparse(url)
     return {
@@ -84,8 +78,6 @@ def url_birlestir(taban: str, yol: str) -> str:
     return urllib.parse.urljoin(taban, yol)
 
 
-# ============ ŞİFRE GÜCÜ ============
-
 def sifre_gucu(sifre: str) -> dict:
     puan = 0
     if len(sifre) >= 8: puan += 1
@@ -97,8 +89,6 @@ def sifre_gucu(sifre: str) -> dict:
     seviyeler = ["Çok zayıf", "Zayıf", "Orta", "İyi", "Güçlü", "Çok güçlü"]
     return {"puan": puan, "seviye": seviyeler[min(puan, 5)]}
 
-
-# ============ ÇEVİRİ ============
 
 def cevir(metin: str, hedef: str = "en", kaynak: str = "tr") -> str:
     try:
@@ -113,8 +103,6 @@ def cevir(metin: str, hedef: str = "en", kaynak: str = "tr") -> str:
         return f"Hata: {e}"
 
 
-# ============ WEB ============
-
 def sayfa_baslik(url: str) -> str:
     try:
         req = urllib.request.Request(url, headers={"User-Agent": f"{VIP}/0.1"})
@@ -126,8 +114,6 @@ def sayfa_baslik(url: str) -> str:
         return f"Hata: {e}"
 
 
-# ============ QR KOD ============
-
 def qr_olustur(veri: str, dosya: str = "qr.png") -> str:
     try:
         import qrcode
@@ -137,8 +123,6 @@ def qr_olustur(veri: str, dosya: str = "qr.png") -> str:
     except ImportError:
         return "Hata: pip install qrcode[pil]"
 
-
-# ============ RESİM ============
 
 def resim_boyut(yol: str) -> tuple:
     try:
