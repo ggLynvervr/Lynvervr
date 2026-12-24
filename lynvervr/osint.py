@@ -12,7 +12,6 @@ VIP = "Lynvervr"
 
 
 def _istek(url: str, timeout: int = 10) -> dict:
-    """Basit GET isteği, JSON döndürür."""
     try:
         req = urllib.request.Request(url, headers={"User-Agent": f"{VIP}/0.1"})
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -21,33 +20,24 @@ def _istek(url: str, timeout: int = 10) -> dict:
         return {"hata": str(e)}
 
 
-# ============ IP / GEOLOKASYON ============
-
 def ip_geolokasyon(ip: str = "") -> dict:
-    """IP adresinin konum bilgisini döndürür."""
     url = f"https://ipapi.co/{ip}/json/" if ip else "https://ipapi.co/json/"
     return _istek(url)
 
 
 def ip_whois(ip: str) -> dict:
-    """IP için WHOIS bilgisi döndürür."""
     return _istek(f"https://ipinfo.io/{ip}/json")
 
 
-# ============ DOMAIN ============
-
 def domain_whois(domain: str) -> dict:
-    """Domain WHOIS bilgisi (RDAP)."""
     return _istek(f"https://rdap.org/domain/{domain}")
 
 
 def domain_dns(domain: str) -> dict:
-    """Domain DNS kayıtları (A)."""
     return _istek(f"https://dns.google/resolve?name={domain}&type=A")
 
 
 def domain_alt_alanlar(domain: str) -> dict:
-    """Alt alan adlarını arar (crt.sh)."""
     url = f"https://crt.sh/?q=%25.{domain}&output=json"
     try:
         req = urllib.request.Request(url, headers={"User-Agent": f"{VIP}/0.1"})
@@ -59,10 +49,7 @@ def domain_alt_alanlar(domain: str) -> dict:
         return {"hata": str(e)}
 
 
-# ============ E-POSTA ============
-
 def eposta_sizinti(email: str) -> dict:
-    """E-posta sızıntı kontrolü (HIBP API anahtarı gerekir)."""
     if "@" not in email:
         return {"hata": "Geçersiz e-posta"}
     return {
@@ -72,15 +59,11 @@ def eposta_sizinti(email: str) -> dict:
 
 
 def eposta_mx(email: str) -> dict:
-    """E-posta domaininin MX kayıtlarını döndürür."""
     domain = email.split("@")[-1] if "@" in email else email
     return _istek(f"https://dns.google/resolve?name={domain}&type=MX")
 
 
-# ============ KULLANICI ADI ============
-
 def kullanici_ara(kullanici_adi: str) -> dict:
-    """Kullanıcı adının popüler platformlarda varlığını kontrol eder."""
     platformlar = {
         "github": f"https://github.com/{kullanici_adi}",
         "twitter": f"https://twitter.com/{kullanici_adi}",
@@ -106,20 +89,14 @@ def kullanici_ara(kullanici_adi: str) -> dict:
     return {"kullanici": kullanici_adi, "sonuclar": sonuclar}
 
 
-# ============ TELEFON ============
-
 def telefon_bilgi(tel: str) -> dict:
-    """Telefon numarası hakkında temel bilgi (ülke, operatör)."""
     temiz = "".join(c for c in tel if c.isdigit() or c == "+")
     if not temiz.startswith("+"):
         temiz = "+" + temiz
     return _istek(f"https://numverify.com/validate?number={urllib.parse.quote(temiz)}")
 
 
-# ============ KAYNAK LİSTESİ ============
-
 def osint_kaynaklari() -> dict:
-    """OSINT için faydalı sitelerin listesi."""
     return {
         "eposta": [
             ("Hunter.io", "https://hunter.io/email-finder"),
