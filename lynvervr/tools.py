@@ -1,6 +1,5 @@
 """
 Lynvervr tool geliştirme yardımcıları
-HTTP, port, DNS, hash, banner, tablo, kayıt, UA, CLI
 """
 
 import os
@@ -8,9 +7,11 @@ import re
 import json
 import csv
 import socket
+import ssl
 import random
 import hashlib
 import argparse
+import ipaddress
 import urllib.request
 import urllib.error
 
@@ -127,3 +128,122 @@ def arg_parser(aciklama: str) -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=f"{VIP} - {aciklama}")
     p.add_argument("-v", "--verbose", action="store_true", help="Detaylı çıktı")
     return p
+
+
+# ============ YENİ TOOL FONKSİYONLARI ============
+
+def banner_grab(host: str, port: int, timeout: float = 3.0) -> str:
+    try:
+        with socket.create_connection((host, port), timeout=timeout) as s:
+            s.settimeout(timeout)
+            try:
+                return s.recv(1024).decode("utf-8", errors="ignore").strip()
+            except Exception:
+                s.sendall(b"GET / HTTP/1.0\r\n\r\n")
+                return s.recv(1024).decode("utf-8", errors="ignore").split("\r\n")[0]
+    except Exception as e:
+        return f"Hata: {e}"
+
+
+def ssl_bilgi(host: str, port: int = 443) -> dict:
+    try:
+        ctx = ssl.create_default_context()
+        with socket.create_connection((host, port), timeout=10) as sock:
+            with ctx.wrap_socket(sock, server_hostname=host) as ssock:
+                cert = ssock.getpeercert()
+                return {
+                    "konu": dict(x[0] for x in cert.get("subject", [])),
+                    "sahibi": dict(x[0] for x in cert.get("issuer", [])),
+                    "gecerlilik": cert.get("notAfter"),
+                    "san": cert.get("subjectAltName", []),
+                }
+    except Exception as e:
+        return {"hata": str(e)}
+
+
+def header_analiz(url: str) -> dict:
+    sonuc = http_get(url)
+    if "hata" in sonuc:
+        return sonuc
+    basliklar = {k.lower(): v for k, v in sonuc.get("basliklar", {}).items()}
+    guvenlik = {
+        "strict-transport-security": "HSTS",
+        "x-frame-options": "Clickjacking",
+        "x-content-type-options": "MIME Sniffing",
+        "content-security-policy": "CSP",
+        "x-xss-protection": "XSS",
+        "referrer-policy": "Referrer Politikası",
+    }
+    return {
+        "url": url,
+        "durum": sonuc.get("durum"),
+        "mevcut": {k: basliklar[k] for k in guvenlik if k in basliklar},
+        "eksik": [guvenlik[k] for k in guvenlik if k not in basliklar],
+    }
+
+
+def robots_oku(url: str) -> dict:
+    if not url.startswith("http"):
+        url = "https://" + url
+    sonuc = http_get(url.rstrip("/") + "/robots.txt")
+    if "hata" in sonuc:
+        return sonuc
+    satirlar = [s.strip() for s in sonuc.get("govde", "").splitlines() if s.strip()]
+    return {
+        "url": url,
+        "durum": sonuc.get("durum"),
+        "satirlar": satirlar,
+        "user_agent": [s for s in satirlar if s.lower().startswith("user-agent")],
+        "disallow": [s for s in satirlar if s.lower().startswith("disallow")],
+        "sitemap": [s for s in satirlar if s.lower().startswith("sitemap")],
+    }
+
+
+def subdomain_brute(domain: str, kelimeler: list = None, timeout: float = 1.0) -> list:
+    kelimeler = kelimeler or [
+        "www", "mail", "ftp", "admin", "api", "dev", "test", "staging",
+        "blog", "shop", "cdn", "static", "img", "vpn", "portal", "app",
+        "mobile", "m", "web", "secure", "auth", "ns1", "ns2",
+    ]
+    bulunan = []
+    for k in kelimeler:
+        sub = f"{k}.{domain}"
+        try:
+            ip = socket.gethostbyname(sub)
+            bulunan.append({"subdomain": sub, "ip": ip})
+        except Exception:
+            pass
+    return bulunan
+
+
+def mac_vendor(mac: str) -> dict:
+    temiz = mac.upper().replace(":", "").replace("-", "")[:6]
+    try:
+        req = urllib.request.Request(
+            f"https://api.macvendors.com/{temiz}",
+            headers={"User-Agent": f"{VIP}/0.1"},
+        )
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return {"mac": mac, "uretici": r.read().decode("utf-8", errors="ignore")}
+    except Exception as e:
+        return {"mac": mac, "hata": str(e)}
+
+
+def cidr_hesapla(cidr: str) -> dict:
+    try:
+        net = ipaddress.ip_network(cidr, strict=False)
+        return {
+            "cidr": cidr,
+            "ag": str(net.network_address),
+            "yayin": str(net.broadcast_address),
+            "mask": str(net.netmask),
+            "host_sayisi": max(0, net.num_addresses - 2),
+            "ilk_ip": str(next(net.hosts())) if net.num_addresses > 2 else str(net.network_address),
+            "son_ip": str(list(net.hosts())[-1]) if net.num_addresses > 2 else str(net.network_address),
+        }
+    except Exception as e:
+        return {"hata": str(e)}
+
+
+def whois_metin(domain: str) -> dict:
+    return http_get(f"https://rdap.org/domain/{domain}")
