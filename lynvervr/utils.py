@@ -1,11 +1,13 @@
 """
 Lynvervr yardımcı modülü
-SQLite, metin, URL, şifre gücü, çeviri, web başlık, QR, resim
+SQLite, metin, URL, şifre gücü, çeviri, web başlık, QR, resim, encode/decode
 """
 
 import os
 import re
 import json
+import codecs
+import base64
 import sqlite3
 import urllib.request
 import urllib.parse
@@ -147,3 +149,55 @@ def resim_kucult(yol: str, genislik: int, cikis: str) -> str:
         return "Hata: pip install pillow"
     except Exception as e:
         return f"Hata: {e}"
+
+
+# ============ ENCODE / DECODE ============
+
+def b64_encode(metin: str) -> str:
+    return base64.b64encode(metin.encode("utf-8")).decode("utf-8")
+
+
+def b64_decode(sifreli: str) -> str:
+    try:
+        return base64.b64decode(sifreli).decode("utf-8")
+    except Exception as e:
+        return f"Hata: {e}"
+
+
+def hex_encode(metin: str) -> str:
+    return metin.encode("utf-8").hex()
+
+
+def hex_decode(hex_str: str) -> str:
+    try:
+        return bytes.fromhex(hex_str).decode("utf-8")
+    except Exception as e:
+        return f"Hata: {e}"
+
+
+def rot13(metin: str) -> str:
+    return codecs.encode(metin, "rot_13")
+
+
+def url_encode(metin: str) -> str:
+    return urllib.parse.quote(metin)
+
+
+def url_decode(metin: str) -> str:
+    return urllib.parse.unquote(metin)
+
+
+def metin_kodla(metin: str, tur: str = "b64_encode") -> str:
+    tur_map = {
+        "b64_encode": b64_encode,
+        "b64_decode": b64_decode,
+        "hex_encode": hex_encode,
+        "hex_decode": hex_decode,
+        "rot13": rot13,
+        "url_encode": url_encode,
+        "url_decode": url_decode,
+    }
+    func = tur_map.get(tur)
+    if not func:
+        return f"Hata: geçersiz tür ({tur})"
+    return func(metin)
