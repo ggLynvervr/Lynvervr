@@ -26,5 +26,13 @@ class MemoryStorage:
     def get_state(self, chat_id: int) -> str:
         return self.get(chat_id).get("state")
 
+    def set_data(self, chat_id: int, key: str, value: Any):
+        self.get(chat_id)[key] = value
+
+    def get_data(self, chat_id: int, key: str = None):
+        if key is None:
+            return self.get(chat_id)
+        return self.get(chat_id).get(key)
+
     def clear(self, chat_id: int):
         self._data.pop(chat_id, None)
