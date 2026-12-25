@@ -82,7 +82,6 @@ class Bot:
                 _bot=self,
             )
             return Update(update_id=update_id, message=m)
-
         cb = raw.get("callback_query")
         if cb:
             user_d = cb.get("from", {})
@@ -96,14 +95,7 @@ class Bot:
             msg_d = cb.get("message", {})
             chat_d = msg_d.get("chat", {})
             chat = Chat(id=chat_d.get("id"), type=chat_d.get("type", "private"), username=chat_d.get("username"))
-            inner_msg = Message(
-                message_id=msg_d.get("message_id", 0),
-                chat=chat,
-                from_user=user,
-                text=msg_d.get("text"),
-                _bot=self,
-            ) if msg_d else None
+            inner_msg = Message(message_id=msg_d.get("message_id", 0), chat=chat, from_user=user, text=msg_d.get("text"), _bot=self) if msg_d else None
             cq = CallbackQuery(id=cb.get("id", ""), from_user=user, data=cb.get("data"), message=inner_msg, _bot=self)
             return Update(update_id=update_id, callback_query=cq)
-
         return Update(update_id=update_id)
